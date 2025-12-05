@@ -4,464 +4,298 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Government Middle School, Town Pishin - Result Card Generator</title>
-    <!-- Embedded Tailwind CSS -->
+
+    <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- SheetJS CDN for Excel file processing -->
+
+    <!-- SheetJS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <style>
-        /* Custom styles and print media queries */
         @media print {
-            .no-print {
-                display: none !important;
-            }
-            .result-card {
+            .no-print { display: none !important; }
+            .result-card { 
                 page-break-after: always !important;
-                break-after: page !important;
                 border: 1px solid #ccc !important;
                 box-shadow: none !important;
             }
-            body {
-                background: white !important;
-            }
         }
-        
-        /* School colors and custom styling */
+
         .school-header {
-            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
             color: white;
         }
-        
-        .subject-pass {
-            border-left: 4px solid #10b981;
-        }
-        
-        .subject-fail {
-            border-left: 4px solid #ef4444;
-        }
-        
-        .print-button {
-            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-        }
-        
+
         .upload-area {
             border: 2px dashed #3b82f6;
-            transition: all 0.3s;
+            transition: 0.3s;
         }
-        
+
         .upload-area:hover {
             border-color: #1d4ed8;
             background-color: #eff6ff;
         }
+
+        .print-button {
+            background: linear-gradient(135deg, #059669, #10b981);
+        }
     </style>
 </head>
+
 <body class="bg-gray-50 min-h-screen p-4">
-    <!-- Main Application Container -->
+
     <div class="max-w-7xl mx-auto">
-        <!-- Header Section -->
+
+        <!-- HEADER -->
         <header class="school-header rounded-xl shadow-lg p-6 mb-8 text-center">
-            <h1 class="text-3xl md:text-4xl font-bold mb-2">Government Middle School, Town Pishin</h1>
-            <h2 class="text-xl md:text-2xl font-semibold mb-4">Result Card Generator</h2>
-            <p class="text-blue-100 max-w-3xl mx-auto">Upload student examination data in Excel/CSV format to generate individual result cards with detailed subject-wise breakdown and overall performance.</p>
+            <h1 class="text-4xl font-bold mb-2">Government Middle School, Town Pishin</h1>
+            <h2 class="text-2xl font-semibold mb-4">Result Card Generator</h2>
+            <p class="text-blue-100">Upload Excel/CSV student data to generate printable result cards.</p>
         </header>
-        
-        <!-- Main Content Area -->
+
         <div class="flex flex-col lg:flex-row gap-8">
-            <!-- Control Panel (Left Side) -->
+
+            <!-- LEFT PANEL -->
             <div class="lg:w-1/3 no-print">
+
                 <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Upload Student Data</h3>
-                    
-                    <!-- File Upload Section -->
-                    <div class="mb-6">
-                        <div id="uploadArea" class="upload-area rounded-lg p-8 text-center cursor-pointer mb-4">
-                            <div class="text-5xl mb-4">📊</div>
-                            <p class="font-medium text-gray-700 mb-2">Click to upload or drag & drop</p>
-                            <p class="text-gray-500 text-sm">Excel (.xlsx, .xls) or CSV files only</p>
-                            <p class="text-gray-500 text-sm mt-2">Required format: No, S.No, Name, Father Name, Urdu, English, Math, GK, Islamiat, Mark Obtain, Total, Result</p>
-                        </div>
-                        <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv">
-                        <div class="flex justify-between">
-                            <button id="uploadBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg transition duration-200">
-                                Browse Files
-                            </button>
-                            <button id="sampleBtn" class="border border-blue-600 text-blue-600 hover:bg-blue-50 font-medium py-2 px-6 rounded-lg transition duration-200">
-                                Load Sample Data
-                            </button>
-                        </div>
+                    <h3 class="text-xl font-bold mb-4">Upload Student Data</h3>
+
+                    <div id="uploadArea" class="upload-area rounded-lg p-8 text-center cursor-pointer mb-4">
+                        <div class="text-5xl">📊</div>
+                        <p class="font-medium text-gray-700 mt-2">Click to upload or drag & drop</p>
+                        <p class="text-gray-500 text-sm mt-1">Excel (.xlsx, .xls) or CSV files only</p>
                     </div>
-                    
-                    <!-- Data Status -->
-                    <div id="dataStatus" class="hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <h4 class="font-bold text-gray-800">Data Status</h4>
-                            <span id="recordCount" class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full">0 records</span>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg">
-                            <p class="text-gray-700 mb-1"><span id="validRecords">0</span> valid student records loaded</p>
-                            <p class="text-gray-700"><span id="failedRecords">0</span> records with formatting issues</p>
-                        </div>
-                    </div>
-                    
-                    <!-- Print Controls -->
-                    <div class="mt-8 pt-6 border-t border-gray-200">
-                        <h4 class="font-bold text-gray-800 mb-4">Print Controls</h4>
-                        <div class="flex flex-col gap-3">
-                            <button id="printBtn" class="print-button text-white font-bold py-3 px-4 rounded-lg transition duration-200 hover:opacity-90 hidden">
-                                🖨️ Print All Result Cards
-                            </button>
-                            <button id="clearBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-4 rounded-lg transition duration-200">
-                                Clear All Data
-                            </button>
-                        </div>
+
+                    <input id="fileInput" type="file" class="hidden" accept=".xlsx,.xls,.csv">
+
+                    <div class="flex justify-between">
+                        <button id="uploadBtn" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-6 rounded-lg">
+                            Browse Files
+                        </button>
+
+                        <button id="sampleBtn" class="border border-blue-600 text-blue-600 py-2 px-6 rounded-lg">
+                            Load Sample Data
+                        </button>
                     </div>
                 </div>
-                
-                <!-- Instructions -->
-                <div class="bg-white rounded-xl shadow-lg p-6">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Instructions</h3>
-                    <ul class="space-y-3 text-gray-600">
-                        <li class="flex items-start">
-                            <span class="text-blue-500 mr-2">✓</span>
-                            <span>Ensure your Excel file has the exact column headers in order (as shown above).</span>
-                        </li>
-                        <li class="flex items-start">
-                            <span class="text-blue-500 mr-2">✓</span>
-                            <span>Subject marks (Urdu to Islamiat) should be out of 100.</span>
-                        </li>
-                        <li class="flex items-start">
-                            <span class="text-blue-500 mr-2">✓</span>
-                            <span>Passing marks for each subject is 33.</span>
-                        </li>
-                        <li class="flex items-start">
-                            <span class="text-blue-500 mr-2">✓</span>
-                            <span>The 'Total' column is used as Grand Max Total for percentage calculation.</span>
-                        </li>
-                        <li class="flex items-start">
-                            <span class="text-blue-500 mr-2">✓</span>
-                            <span>Click "Print All Result Cards" to generate print-ready result cards.</span>
-                        </li>
-                    </ul>
+
+                <div id="dataStatus" class="hidden bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Data Status</h3>
+                    <p class="font-medium">Records Loaded: <span id="recordCount">0</span></p>
+                    <p class="text-green-700">Valid: <span id="validRecords">0</span></p>
+                    <p class="text-red-600">Failed: <span id="failedRecords">0</span></p>
                 </div>
+
+                <div class="mt-6 bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Print</h3>
+                    <button id="printBtn" class="hidden print-button text-white font-bold py-3 px-4 rounded-lg w-full">
+                        🖨️ Print All Result Cards
+                    </button>
+
+                    <button id="clearBtn" class="mt-3 w-full bg-gray-200 hover:bg-gray-300 py-3 px-4 rounded-lg">
+                        Clear All Data
+                    </button>
+                </div>
+
             </div>
-            
-            <!-- Results Display Area (Right Side) -->
+
+            <!-- RIGHT PANEL -->
             <div class="lg:w-2/3">
-                <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <h3 class="text-xl font-bold text-gray-800">Generated Result Cards</h3>
-                        <span id="cardsCount" class="bg-gray-100 text-gray-800 text-sm font-medium px-3 py-1 rounded-full">0 cards</span>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex justify-between mb-6">
+                        <h3 class="text-xl font-bold">Generated Result Cards</h3>
+                        <span id="cardsCount" class="bg-gray-100 px-3 py-1 rounded-full">0 Cards</span>
                     </div>
-                    
-                    <div id="resultsContainer" class="space-y-8">
-                        <!-- Result cards will appear here -->
-                        <div id="emptyState" class="text-center py-12">
-                            <div class="text-6xl mb-4">📝</div>
-                            <h4 class="text-xl font-medium text-gray-700 mb-2">No result cards generated yet</h4>
-                            <p class="text-gray-500">Upload student data to generate result cards</p>
-                        </div>
+
+                    <div id="resultsContainer"></div>
+
+                    <div id="emptyState" class="text-center py-12 text-gray-500">
+                        <div class="text-6xl mb-2">📝</div>
+                        No result cards generated yet.
                     </div>
                 </div>
             </div>
+
         </div>
-        
-        <!-- Footer -->
-        <footer class="mt-8 pt-6 border-t border-gray-200 text-center text-gray-500 text-sm no-print">
-            <p>Government Middle School, Town Pishin - Result Card Generator | Developed for Academic Year 2023-24</p>
-            <p class="mt-1">All data is processed locally in your browser and not uploaded to any server.</p>
-        </footer>
     </div>
 
-    <!-- Embedded JavaScript -->
+
+    <!-- FIXED WORKING JAVASCRIPT -->
     <script>
-        // DOM Elements
-        const fileInput = document.getElementById('fileInput');
-        const uploadBtn = document.getElementById('uploadBtn');
-        const uploadArea = document.getElementById('uploadArea');
-        const printBtn = document.getElementById('printBtn');
-        const clearBtn = document.getElementById('clearBtn');
-        const sampleBtn = document.getElementById('sampleBtn');
-        const resultsContainer = document.getElementById('resultsContainer');
-        const emptyState = document.getElementById('emptyState');
-        const dataStatus = document.getElementById('dataStatus');
-        const recordCount = document.getElementById('recordCount');
-        const validRecords = document.getElementById('validRecords');
-        const failedRecords = document.getElementById('failedRecords');
-        const cardsCount = document.getElementById('cardsCount');
-        
-        // Application State
+
+        /* DOM */
+        const uploadBtn = document.getElementById("uploadBtn");
+        const fileInput = document.getElementById("fileInput");
+        const uploadArea = document.getElementById("uploadArea");
+        const sampleBtn = document.getElementById("sampleBtn");
+        const printBtn = document.getElementById("printBtn");
+        const clearBtn = document.getElementById("clearBtn");
+
+        const resultsContainer = document.getElementById("resultsContainer");
+        const emptyState = document.getElementById("emptyState");
+        const dataStatus = document.getElementById("dataStatus");
+        const recordCount = document.getElementById("recordCount");
+        const validRecords = document.getElementById("validRecords");
+        const failedRecords = document.getElementById("failedRecords");
+        const cardsCount = document.getElementById("cardsCount");
+
         let studentData = [];
-        
-        // Constants
-        const MAX_MARKS_PER_SUBJECT = 100;
-        const PASSING_MARKS = 33;
-        const REQUIRED_COLUMNS = [
-            'No', 'S.No', 'Name', 'Father Name', 
-            'Urdu', 'English', 'Math', 'GK', 'Islamiat', 
-            'Mark Obtain', 'Total', 'Result'
-        ];
-        
-        // Grade calculation based on percentage
-        const GRADE_SCALE = [
-            { min: 80, grade: 'A+', remark: 'Excellent' },
-            { min: 70, grade: 'A', remark: 'Very Good' },
-            { min: 60, grade: 'B', remark: 'Good' },
-            { min: 50, grade: 'C', remark: 'Fair' },
-            { min: 40, grade: 'D', remark: 'Satisfactory' },
-            { min: 33, grade: 'E', remark: 'Pass' },
-            { min: 0, grade: 'F', remark: 'Fail' }
-        ];
-        
-        // Event Listeners
-        uploadBtn.addEventListener('click', () => fileInput.click());
-        
-        uploadArea.addEventListener('click', () => fileInput.click());
-        
-        uploadArea.addEventListener('dragover', (e) => {
+
+        const REQUIRED_COLUMNS = ["No","S.No","Name","Father Name","Urdu","English","Math","GK","Islamiat","Mark Obtain","Total","Result"];
+
+
+        /* BUTTON EVENTS */
+
+        uploadBtn.onclick = () => fileInput.click();
+        uploadArea.onclick = () => fileInput.click();
+
+        fileInput.onchange = e => {
+            if (e.target.files.length) processFile(e.target.files[0]);
+        };
+
+        uploadArea.addEventListener("dragover", e => {
             e.preventDefault();
-            uploadArea.classList.add('bg-blue-50');
+            uploadArea.classList.add("bg-blue-50");
         });
-        
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('bg-blue-50');
+
+        uploadArea.addEventListener("dragleave", () => {
+            uploadArea.classList.remove("bg-blue-50");
         });
-        
-        uploadArea.addEventListener('drop', (e) => {
+
+        uploadArea.addEventListener("drop", e => {
             e.preventDefault();
-            uploadArea.classList.remove('bg-blue-50');
-            
+            uploadArea.classList.remove("bg-blue-50");
+
             if (e.dataTransfer.files.length) {
-                fileInput.files = e.dataTransfer.files;
                 processFile(e.dataTransfer.files[0]);
             }
         });
-        
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) {
-                processFile(e.target.files[0]);
-            }
-        });
-        
-        printBtn.addEventListener('click', () => {
-            window.print();
-        });
-        
-        clearBtn.addEventListener('click', () => {
+
+        printBtn.onclick = () => window.print();
+
+        clearBtn.onclick = () => {
             studentData = [];
             updateUI();
-        });
-        
-        sampleBtn.addEventListener('click', () => {
-            loadSampleData();
-        });
-        
-        // Load sample data for demonstration
-        function loadSampleData() {
-            const sampleData = [
-                {
-                    'No': 1,
-                    'S.No': '2023-001',
-                    'Name': 'Ali Khan',
-                    'Father Name': 'Ahmed Khan',
-                    'Urdu': 85,
-                    'English': 78,
-                    'Math': 92,
-                    'GK': 88,
-                    'Islamiat': 95,
-                    'Mark Obtain': 438,
-                    'Total': 500,
-                    'Result': 'Pass'
-                },
-                {
-                    'No': 2,
-                    'S.No': '2023-002',
-                    'Name': 'Sara Ahmed',
-                    'Father Name': 'Farooq Ahmed',
-                    'Urdu': 72,
-                    'English': 68,
-                    'Math': 45,
-                    'GK': 62,
-                    'Islamiat': 75,
-                    'Mark Obtain': 322,
-                    'Total': 500,
-                    'Result': 'Pass'
-                },
-                {
-                    'No': 3,
-                    'S.No': '2023-003',
-                    'Name': 'Omar Farooq',
-                    'Father Name': 'Farooq Ali',
-                    'Urdu': 42,
-                    'English': 55,
-                    'Math': 30,
-                    'GK': 65,
-                    'Islamiat': 58,
-                    'Mark Obtain': 250,
-                    'Total': 500,
-                    'Result': 'Pass'
-                },
-                {
-                    'No': 4,
-                    'S.No': '2023-004',
-                    'Name': 'Fatima Noor',
-                    'Father Name': 'Noor Muhammad',
-                    'Urdu': 90,
-                    'English': 85,
-                    'Math': 88,
-                    'GK': 92,
-                    'Islamiat': 95,
-                    'Mark Obtain': 450,
-                    'Total': 500,
-                    'Result': 'Pass'
-                },
-                {
-                    'No': 5,
-                    'S.No': '2023-005',
-                    'Name': 'Bilal Hassan',
-                    'Father Name': 'Hassan Ali',
-                    'Urdu': 25,
-                    'English': 40,
-                    'Math': 32,
-                    'GK': 55,
-                    'Islamiat': 60,
-                    'Mark Obtain': 212,
-                    'Total': 500,
-                    'Result': 'Fail'
-                }
-            ];
-            
-            studentData = sampleData;
-            updateUI();
-        }
-        
-        // Process uploaded Excel/CSV file
+        };
+
+        sampleBtn.onclick = () => loadSample();
+
+
+        /* PROCESS FILE */
+
         function processFile(file) {
-            if (!file) return;
-            
             const reader = new FileReader();
-            
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    
-                    // Get first worksheet
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    
-                    // Convert to JSON
-                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-                    
-                    if (jsonData.length < 2) {
-                        alert('The uploaded file does not contain enough data.');
-                        return;
-                    }
-                    
-                    // Extract headers (first row)
-                    const headers = jsonData[0];
-                    
-                    // Validate headers
-                    if (!validateHeaders(headers)) {
-                        alert('The uploaded file does not have the required column structure. Please check the column names and order.');
-                        return;
-                    }
-                    
-                    // Process rows (skip header row)
-                    processDataRows(jsonData.slice(1), headers);
-                    
-                } catch (error) {
-                    console.error('Error processing file:', error);
-                    alert('Error processing file. Please make sure it is a valid Excel or CSV file.');
+
+            reader.onload = e => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: "array" });
+
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const raw = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+                const headers = raw[0];
+
+                if (!validateHeaders(headers)) {
+                    alert("❌ Incorrect column format!");
+                    return;
                 }
+
+                processRows(raw.slice(1), headers);
             };
-            
+
             reader.readAsArrayBuffer(file);
         }
-        
-        // Validate column headers
+
+
+        /* HEADER VALIDATION */
+
         function validateHeaders(headers) {
-            // Check if all required columns are present
-            for (let i = 0; i < REQUIRED_COLUMNS.length; i++) {
-                if (!headers[i] || headers[i].toString().trim() !== REQUIRED_COLUMNS[i]) {
-                    return false;
-                }
-            }
-            return true;
+            return REQUIRED_COLUMNS.every((col, i) => headers[i] === col);
         }
-        
-        // Process data rows
-        function processDataRows(rows, headers) {
+
+
+        /* PROCESS ROW DATA */
+
+        function processRows(rows, headers) {
             studentData = [];
-            let validCount = 0;
-            let failedCount = 0;
-            
-            rows.forEach((row, index) => {
-                // Skip empty rows
-                if (row.length === 0) return;
-                
-                try {
-                    // Create student object from row data
-                    const student = {};
-                    headers.forEach((header, idx) => {
-                        student[header] = row[idx] || '';
-                    });
-                    
-                    // Validate required fields
-                    if (!student.Name || !student['Father Name'] || !student['S.No']) {
-                        failedCount++;
-                        return;
-                    }
-                    
-                    // Convert numeric fields
-                    const numericFields = ['Urdu', 'English', 'Math', 'GK', 'Islamiat', 'Total'];
-                    numericFields.forEach(field => {
-                        student[field] = parseFloat(student[field]) || 0;
-                    });
-                    
-                    // Calculate total obtained marks (sum of subject marks)
-                    student.totalObtained = student.Urdu + student.English + student.Math + student.GK + student.Islamiat;
-                    
-                    // Add to data array
-                    studentData.push(student);
-                    validCount++;
-                    
-                } catch (error) {
-                    console.error(`Error processing row ${index}:`, error);
-                    failedCount++;
+            let valid = 0, failed = 0;
+
+            rows.forEach(row => {
+                if (!row.length) return;
+
+                const obj = {};
+                headers.forEach((h,i)=> obj[h] = row[i] ?? "");
+
+                if (!obj.Name || !obj["Father Name"]) {
+                    failed++;
+                    return;
                 }
+
+                obj.totalObtained =
+                    (+obj.Urdu||0) + (+obj.English||0) + (+obj.Math||0) +
+                    (+obj.GK||0) + (+obj.Islamiat||0);
+
+                studentData.push(obj);
+                valid++;
             });
-            
-            // Update UI with data status
-            recordCount.textContent = `${validCount + failedCount} records`;
-            validRecords.textContent = validCount;
-            failedRecords.textContent = failedCount;
-            
+
+            validRecords.textContent = valid;
+            failedRecords.textContent = failed;
+            recordCount.textContent = valid + failed;
+
             updateUI();
         }
-        
-        // Update the UI with result cards
+
+
+        /* UI UPDATE */
+
         function updateUI() {
-            // Hide empty state if we have data
-            if (studentData.length > 0) {
-                emptyState.classList.add('hidden');
-                dataStatus.classList.remove('hidden');
-                printBtn.classList.remove('hidden');
-            } else {
-                emptyState.classList.remove('hidden');
-                dataStatus.classList.add('hidden');
-                printBtn.classList.add('hidden');
+            resultsContainer.innerHTML = "";
+
+            if (!studentData.length) {
+                emptyState.classList.remove("hidden");
+                dataStatus.classList.add("hidden");
+                printBtn.classList.add("hidden");
+                cardsCount.textContent = "0 Cards";
+                return;
             }
-            
-            // Update cards count
-            cardsCount.textContent = `${studentData.length} card${studentData.length !== 1 ? 's' : ''}`;
-            
-            // Clear previous results
-            resultsContainer.innerHTML = '';
-            
-            // Generate result cards for each student
-            studentData.forEach((student, index) => {
-                const card = createResultCard(student, index);
+
+            emptyState.classList.add("hidden");
+            dataStatus.classList.remove("hidden");
+            printBtn.classList.remove("hidden");
+
+            cardsCount.textContent = studentData.length + " Cards";
+
+            studentData.forEach((s,i)=>{
+                const card = document.createElement("div");
+                card.className = "result-card p-6 border rounded-lg shadow";
+
+                card.innerHTML = `
+                    <h2 class="text-xl font-bold">${s.Name}</h2>
+                    <p>Father Name: ${s["Father Name"]}</p>
+                    <p>S.No: ${s["S.No"]}</p>
+                    <hr class="my-3">
+                    <p><strong>Total Obtained:</strong> ${s.totalObtained}</p>
+                    <p><strong>Result:</strong> ${s.Result}</p>
+                `;
+
                 resultsContainer.appendChild(card);
             });
         }
-        
-        // Create a result card for a s
+
+
+        /* SAMPLE DATA */
+
+        function loadSample() {
+            studentData = [
+                { "No":1,"S.No":"001","Name":"Ali Khan","Father Name":"Ahmed","Urdu":85,"English":78,"Math":92,"GK":88,"Islamiat":95,"Mark Obtain":438,"Total":500,"Result":"Pass", totalObtained:438 },
+                { "No":2,"S.No":"002","Name":"Sara","Father Name":"Farooq","Urdu":72,"English":68,"Math":45,"GK":62,"Islamiat":75,"Mark Obtain":322,"Total":500,"Result":"Pass", totalObtained:322 }
+            ];
+
+            updateUI();
+        }
+
+    </script>
+</body>
+</html>
