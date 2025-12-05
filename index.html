@@ -1,96 +1,131 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Government Middle School, Town Pishin - Result Card Generator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-@media print { .no-print{display:none!important;} .result-card{page-break-after:always!important;} }
-.upload-area{border:2px dashed #3b82f6;transition:0.3s;} .upload-area:hover{background:#eff6ff;}
-</style>
-</head>
-<body class="bg-gray-50 min-h-screen p-4">
-<div class="max-w-7xl mx-auto">
-<header class="bg-blue-700 text-white p-6 rounded-xl shadow mb-8 text-center">
-<h1 class="text-3xl font-bold">Government Middle School, Town Pishin</h1>
-<h2 class="text-xl font-semibold">Result Card Generator</h2>
-</header>
-<div class="flex flex-col lg:flex-row gap-8">
-<div class="lg:w-1/3 no-print">
-<div class="bg-white p-6 rounded-xl shadow mb-6">
-<h3 class="text-xl font-bold mb-4">Upload Student Data</h3>
-<div id="uploadArea" class="upload-area rounded-lg p-8 text-center cursor-pointer mb-4">
-<div class="text-5xl mb-4">📊</div>
-<p class="font-medium">Click to upload or drag & drop</p>
-<p class="text-gray-500 text-sm">Excel (.xlsx, .xls) or CSV</p>
-<p class="text-gray-500 text-sm mt-2">Required columns:<br>No, S.No, Name, Father Name, Urdu, English, Math, G.K, Islamiat, Mark Obtain, Total, Remake</p>
-</div>
-<input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv">
-<button id="uploadBtn" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-6 rounded">Browse Files</button>
-</div>
-<div id="dataStatus" class="hidden bg-white p-6 rounded-xl shadow">
-<h4 class="font-bold mb-2">Data Status</h4>
-<p>Total Records: <span id="recordCount">0</span></p>
-<p>Valid: <span id="validRecords">0</span></p>
-<p>Failed: <span id="failedRecords">0</span></p>
-</div>
-<button id="printBtn" class="hidden mt-4 bg-green-600 text-white py-2 px-6 rounded font-bold">Print All</button>
-</div>
-<div class="lg:w-2/3">
-<div class="bg-white p-6 rounded-xl shadow">
-<div class="flex justify-between mb-6">
-<h3 class="text-xl font-bold">Generated Result Cards</h3>
-<span id="cardsCount" class="bg-gray-100 px-3 py-1 rounded">0 cards</span>
-</div>
-<div id="resultsContainer" class="space-y-8"></div>
-<div id="emptyState" class="text-center py-12 text-gray-500">No result cards generated yet</div>
-</div>
-</div>
-</div>
-</div>
 <script>
-const REQUIRED_COLUMNS=["No","S.No","Name","Father Name","Urdu","English","Math","G.K","Islamiat","Mark Obtain","Total","Remake"];
-const fileInput=document.getElementById("fileInput");
-const uploadBtn=document.getElementById("uploadBtn");
-const uploadArea=document.getElementById("uploadArea");
-const printBtn=document.getElementById("printBtn");
-const dataStatus=document.getElementById("dataStatus");
-const recordCount=document.getElementById("recordCount");
-const validRecords=document.getElementById("validRecords");
-const failedRecords=document.getElementById("failedRecords");
-const resultsContainer=document.getElementById("resultsContainer");
-const emptyState=document.getElementById("emptyState");
-const cardsCount=document.getElementById("cardsCount");
-let studentData=[];
-uploadBtn.onclick=()=>fileInput.click();
-uploadArea.onclick=()=>fileInput.click();
-fileInput.onchange=(e)=>{if(e.target.files.length)processFile(e.target.files[0]);};
-async function processFile(file){const reader=new FileReader();reader.onload=e=>{const data=new Uint8Array(e.target.result);const wb=XLSX.read(data,{type:"array"});const sheet=wb.Sheets[wb.SheetNames[0]];const json=XLSX.utils.sheet_to_json(sheet,{header:1});if(json.length<2)return alert("Invalid file");const headers=json[0].map(x=>x.toString().trim());if(!validateHeaders(headers))return alert("Incorrect column format");processRows(json.slice(1),headers);};reader.readAsArrayBuffer(file);} 
-function validateHeaders(h){if(h.length<REQUIRED_COLUMNS.length)return false;for(let i=0;i<REQUIRED_COLUMNS.length;i++){if((h[i]||"").trim()!==REQUIRED_COLUMNS[i])return false;}return true;} 
-function processRows(rows,headers){studentData=[];let valid=0,fail=0;rows.forEach(r=>{if(r.length===0)return;let s={};headers.forEach((h,i)=>s[h]=r[i]??"");if(!s.Name||!s["Father Name"])return fail++;s.Urdu=+s.Urdu||0; s.English=+s.English||0; s.Math=+s.Math||0; s["G.K"]=+s["G.K"]||0; s.Islamiat=+s.Islamiat||0; s.Total=+s.Total||0; s.MarkObtain=s.Urdu+s.English+s.Math+s["G.K"]+s.Islamiat;studentData.push(s);valid++;});recordCount.textContent=valid+fail;validRecords.textContent=valid;failedRecords.textContent=fail;updateUI();} 
-function updateUI(){if(studentData.length){emptyState.classList.add("hidden");dataStatus.classList.remove("hidden");printBtn.classList.remove("hidden");}else{emptyState.classList.remove("hidden");dataStatus.classList.add("hidden");printBtn.classList.add("hidden");}
-cardsCount.textContent=`${studentData.length} cards`;resultsContainer.innerHTML="";studentData.forEach((s,i)=>{resultsContainer.appendChild(makeCard(s));});}
-function makeCard(s){const div=document.createElement("div");div.className="result-card bg-white p-6 shadow rounded-xl border";
-div.innerHTML=`<h2 class='text-xl font-bold mb-2'>Student: ${s.Name}</h2>
-<p><b>Father:</b> ${s["Father Name"]}</p>
-<p><b>Roll No:</b> ${s["S.No"]}</p>
-<hr class='my-3'>
-<table class='w-full text-left'>
-<tr><th>Subject</th><th>Marks</th></tr>
-<tr><td>Urdu</td><td>${s.Urdu}</td></tr>
-<tr><td>English</td><td>${s.English}</td></tr>
-<tr><td>Math</td><td>${s.Math}</td></tr>
-<tr><td>G.K</td><td>${s["G.K"]}</td></tr>
-<tr><td>Islamiat</td><td>${s.Islamiat}</td></tr>
-</table>
-<hr class='my-3'>
-<p><b>Total Obtained:</b> ${s.MarkObtain}</p>
-<p><b>Total:</b> ${s.Total}</p>
-<p><b>Result:</b> ${s.Remake}</p>`;
-return div;}
-printBtn.onclick=()=>window.print();
+/* --- HEADER NORMALIZATION & FLEXIBLE MAPPING (paste & replace old validateHeaders/processRows) --- */
+
+function normalizeHeader(h){
+  if (h===undefined || h===null) return "";
+  return String(h)
+    .replace(/\uFEFF/g,"")          // BOM
+    .replace(/\./g,"")              // remove dots like 'No.' or 'G.K'
+    .replace(/[\u200B-\u200D\uFEFF]/g, "") // zero-width chars
+    .replace(/[^\w\s\-\/]/g,"")     // remove odd punctuation except hyphen/slash
+    .trim()
+    .toLowerCase();
+}
+
+/* REQUIRED_COLUMNS as you declared earlier (example):
+   const REQUIRED_COLUMNS = ["No","S.No","Name","Father Name","Urdu","English","Math","G.K","Islamiat","Mark Obtain","Total","Remake"];
+*/
+function mapHeadersFlexible(headerRow){
+  const found = headerRow.map(h => (h===undefined||h===null) ? "" : String(h));
+  const normFound = found.map(normalizeHeader);
+
+  const mapped = {};         // { "Name": index, ... }
+  const missing = [];
+
+  for (let i = 0; i < REQUIRED_COLUMNS.length; i++){
+    const req = REQUIRED_COLUMNS[i];
+    const normReq = normalizeHeader(req);
+
+    // try exact normalized match
+    let idx = normFound.findIndex(x => x === normReq);
+
+    // try some common variants (e.g. 'sno' vs 's.no' etc.)
+    if (idx === -1){
+      // if req contains spaces, try without spaces
+      const compact = normReq.replace(/\s+/g,"");
+      idx = normFound.findIndex(x => x === compact || x.includes(compact) || compact.includes(x));
+    }
+
+    // also allow substring matches as last resort
+    if (idx === -1){
+      idx = normFound.findIndex(x => x.includes(normReq) || normReq.includes(x));
+    }
+
+    if (idx !== -1){
+      mapped[req] = idx;
+    } else {
+      missing.push(req);
+    }
+  }
+
+  const extra = [];
+  normFound.forEach((h,i)=> {
+    if (!Object.values(mapped).includes(i)) extra.push(found[i]||"");
+  });
+
+  return { ok: missing.length===0, mapped, missing, extra, foundHeaders: found };
+}
+
+/* Use this inside your file reader after getting header row:
+   const mappingResult = mapHeadersFlexible(headerRow);
+   if (!mappingResult.ok) { alert(...); return; }
+   then pass mappingResult.mapped to processRowsUsingMap(rows, mappingResult.mapped);
+*/
+
+function processRowsUsingMap(rows, mapped){
+  studentData = [];
+  let valid = 0, failed = 0;
+
+  for (const row of rows){
+    // skip completely empty rows
+    const empty = !row || row.every(cell => cell === undefined || cell === null || String(cell).trim() === "");
+    if (empty) continue;
+
+    // build student object using mapped indices
+    const s = {};
+    for (const reqKey of REQUIRED_COLUMNS){
+      const idx = mapped[reqKey];
+      s[reqKey] = (idx !== undefined && idx < row.length) ? row[idx] : "";
+    }
+
+    // basic validation: Name and Father Name required
+    if (!String(s["Name"] || "").trim() || !String(s["Father Name"] || "").trim()){
+      failed++;
+      continue;
+    }
+
+    // numeric conversion with fallbacks
+    s.Urdu = Number(s.Urdu) || 0;
+    s.English = Number(s.English) || 0;
+    s.Math = Number(s.Math) || 0;
+    // if your header is 'G.K' or 'GK' both normalized — we access exact key used in REQUIRED_COLUMNS
+    s["G.K"] = Number(s["G.K"]) || 0;
+    s.Islamiat = Number(s.Islamiat) || 0;
+
+    // Mark Obtain: if present use it, otherwise sum subjects
+    const maybeMark = Number(s["Mark Obtain"]);
+    s["Mark Obtain"] = (maybeMark && !isNaN(maybeMark)) ? maybeMark : (s.Urdu + s.English + s.Math + s["G.K"] + s.Islamiat);
+
+    s.Total = Number(s.Total) || 0;
+    s.totalObtained = s["Mark Obtain"];
+
+    studentData.push(s);
+    valid++;
+  }
+
+  // update UI counters (adjust ids as in your page)
+  if (typeof recordCount !== 'undefined') recordCount.textContent = valid + failed;
+  if (typeof validRecords !== 'undefined') validRecords.textContent = valid;
+  if (typeof failedRecords !== 'undefined') failedRecords.textContent = failed;
+
+  updateUI(); // call your existing UI update function
+}
+
+/* Example usage inside processFile (replace the old header check there with this):
+
+  const headerRow = jsonData[0].map(x => x === undefined ? "" : String(x));
+  const mappingResult = mapHeadersFlexible(headerRow);
+
+  if (!mappingResult.ok){
+      const msg = "Incorrect column format!\n\nFound headers: " + mappingResult.foundHeaders.join(", ") +
+                  "\n\nMissing required columns: " + mappingResult.missing.join(", ");
+      alert(msg);
+      return;
+  }
+
+  // then call
+  processRowsUsingMap(jsonData.slice(1), mappingResult.mapped);
+
+*/
+
 </script>
-</body>
-</html>
